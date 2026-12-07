@@ -22,15 +22,15 @@
     "web": {
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Flash WFM",
-      "shortName": "Flash WFM",
+      "name": "E-Z Forecast",
+      "shortName": "E-Z Forecast",
       "lang": "fr",
       "scope": "/",
       "startUrl": "/",
       "display": "standalone",
       "orientation": "any",
       "themeColor": "#0F2D46",
-      "backgroundColor": "#0F2D46",
+      "backgroundColor": "#F7F6F1",
       "description": "Dimensionnement et plan de production."
     },
     "plugins": [

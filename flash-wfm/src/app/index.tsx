@@ -14,6 +14,9 @@ import { supabase } from '../lib/supabase';
 import { envoyerRetour, TYPES_RETOUR, type TypeRetour } from '../lib/feedback';
 import { envoyerDemandePro, lienStripePro, urlPaiementPro, annulerPaiementApresConnexion } from '../lib/proRequest';
 import PiedLegal from '../components/PiedLegal';
+import LogoEz from '../components/LogoEz';
+import SuiteSwitcher from '../components/SuiteSwitcher';
+import IntegrationsEzPeople from '../components/IntegrationsEzPeople';
 import { historiqueExemple, lignesModele, lignesModeleEtp, planningEtpExemple } from '../lib/exempleHistorique';
 import { appliquerAjustements, periodesAjustables, saisiePourcentageValide } from '../lib/ajustements';
 import { MOIS_HORIZON, presenterPlan, type LignePresentee, type MoisHorizon, type VuePlan } from '../lib/vuePlan';
@@ -342,7 +345,7 @@ function ModaleNouveautes({ visible, onFermer }: { visible: boolean; onFermer: (
       <View style={styles.nouveauteVoile}>
         <View style={styles.nouveaute}>
           <ScrollView style={styles.nouveauteScroll} contentContainerStyle={styles.nouveauteContenu} keyboardShouldPersistTaps="handled">
-            <Text style={styles.nouveauteTitre}>Nouveautés Flash WFM — Pilotage sur 12 mois</Text>
+            <Text style={styles.nouveauteTitre}>Nouveautés E-Z Forecast — Pilotage sur 12 mois</Text>
             {POINTS_NOUVEAUTES.map((point) => (
               <View key={point.titre} style={styles.nouveautePoint}>
                 <Ionicons name={point.icone} size={18} color="#0F2D46" />
@@ -501,7 +504,7 @@ function ModalePro({ visible, onFermer }: { visible: boolean; onFermer: () => vo
         <View style={styles.modale}>
           <ScrollView style={styles.modaleScroll} contentContainerStyle={styles.modaleScrollContenu} keyboardShouldPersistTaps="handled">
             <Text style={styles.modaleTitre}>Activer mon accès Pro</Text>
-            <Text style={styles.modaleLead}>Flash WFM Pro débloque le pilotage au plus près du terrain.</Text>
+            <Text style={styles.modaleLead}>E-Z Forecast Pro débloque le pilotage au plus près du terrain.</Text>
             {AVANTAGES_PRO.map((avantage) => (
               <View key={avantage.titre} style={styles.modalePoint}>
                 <Text style={styles.modalePuce}>•</Text>
@@ -571,7 +574,7 @@ function ModaleInstallation({ visible, onFermer }: { visible: boolean; onFermer:
         <View style={styles.modale}>
           <Ionicons name="share-outline" size={28} color="#0F2D46" />
           <Text style={styles.modaleTitre}>Installer sur l'écran d'accueil</Text>
-          <Text style={styles.modaleLead}>Sur iPhone et iPad, Safari n'ouvre pas de fenêtre d'installation. Ajoutez Flash WFM à la main :</Text>
+          <Text style={styles.modaleLead}>Sur iPhone et iPad, Safari n'ouvre pas de fenêtre d'installation. Ajoutez E-Z Forecast à la main :</Text>
           <Text style={styles.installEtape}>1. Touchez l'icône Partager (le carré avec la flèche).</Text>
           <Text style={styles.installEtape}>2. Faites défiler, puis touchez « Sur l'écran d'accueil ».</Text>
           <Text style={styles.installEtape}>3. Confirmez avec « Ajouter ».</Text>
@@ -612,15 +615,14 @@ function HeaderLogo({
   return (
     <View style={styles.headerContainer}>
       <View style={[styles.headerBrand, etroit && styles.headerBrandEtroit]}>
-        <View style={styles.logoBadge}>
-          <Ionicons name="flash" size={28} color="#F4C430" />
-        </View>
+        <LogoEz size={48} />
         <View style={styles.headerTextContainer}>
           <Text style={[styles.brandTitle, etroit && styles.brandTitleEtroit]}>
-            FLASH <Text style={styles.brandTitleSub}>WFM</Text>
+            E-Z <Text style={styles.brandTitleSub}>Forecast</Text>
           </Text>
           <Text style={styles.brandByline}>by MakConsult • v2.1</Text>
           <Text style={styles.brandSubtitle}>DATA · MÉTIER · PERFORMANCE</Text>
+          <SuiteSwitcher />
         </View>
       </View>
       <View style={styles.headerOffre}>
@@ -699,7 +701,7 @@ function telechargerModele() {
   feuille['!cols'] = [{ wch: 14 }, { wch: 18 }, { wch: 12 }, { wch: 10 }];
   const classeur = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(classeur, feuille, 'Historique');
-  XLSX.writeFile(classeur, 'Flash-WFM-modele-historique.xlsx');
+  XLSX.writeFile(classeur, 'E-Z-Forecast-modele-historique.xlsx');
 }
 
 function telechargerModeleEtp() {
@@ -711,7 +713,7 @@ function telechargerModeleEtp() {
   feuille['!cols'] = [{ wch: 14 }, { wch: 10 }];
   const classeur = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(classeur, feuille, 'ETP');
-  XLSX.writeFile(classeur, 'Flash-WFM-modele-etp.xlsx');
+  XLSX.writeFile(classeur, 'E-Z-Forecast-modele-etp.xlsx');
 }
 
 const TITRES_COMPACTS: Record<Etape, string> = { 1: 'Historique', 2: 'ETP', 3: 'Flux', 4: 'Résultat' };
@@ -1061,7 +1063,7 @@ function exporterPlanExcel({ plan, saisies, aht, sla, tempsCible, shrinkage, heu
   const valeurDelai = fluxFroid ? delaiSlaJours : sla;
   const avecCouverture = !!couvertures;
   const lignes: (string | number)[][] = [
-    ['Flash WFM — Plan de production'],
+    ['E-Z Forecast — Plan de production'],
     [`Mak Consult · ${perimetre}`],
     [],
     ['Paramètre', 'Valeur'],
@@ -1187,7 +1189,7 @@ function exporterPlanExcel({ plan, saisies, aht, sla, tempsCible, shrinkage, heu
       alert("Veuillez ouvrir l'application depuis un navigateur web pour télécharger le fichier Excel.");
       return;
     }
-    XLSXStyle.writeFile(classeur, 'Flash-WFM-plan-production.xlsx');
+    XLSXStyle.writeFile(classeur, 'E-Z-Forecast-plan-production.xlsx');
   } catch (error) {
     alert("Erreur lors de la génération du fichier Excel.");
   }
@@ -1924,8 +1926,8 @@ export default function FlashWFM() {
     demoACalculer.current = true;
     avancer(4);
     setToast(proVerrouille
-      ? 'File Accueil jusqu’à hier. Le Plan Découverte gratuit couvre une seule file.'
-      : `Files Accueil et Support jusqu'à hier, et ${jours.toLocaleString('fr-FR')} jours d'ETP sur la période de prévision.`);
+      ? 'File Support N1, novembre–décembre 2026. Le Plan Découverte gratuit couvre une seule file.'
+      : `Cinq files E-Z Suite sur novembre–décembre 2026, et ${jours.toLocaleString('fr-FR')} jours d'ETP sur la période de prévision.`);
   };
 
   const chargerExempleEtp = () => {
@@ -2177,6 +2179,28 @@ export default function FlashWFM() {
       [skill]: { ...(actuel[skill] ?? configSkill(serie?.dmtMoyen ?? null, socleConfig())), [champ]: valeur },
     }));
     if (champ !== 'etp') oublierPlans();
+  };
+
+  const appliquerCapacite = (skill: string, shrinkageInjecte: string, netFte: string) => {
+    setShrinkage(shrinkageInjecte);
+    setCiblesSkills((actuel) => {
+      const serie = series.find((item) => item.skill === skill);
+      const cfg = actuel[skill] ?? configSkill(serie?.dmtMoyen ?? null, { ...socleConfig(), shrinkage: shrinkageInjecte });
+      return {
+        ...actuel,
+        [skill]: {
+          ...cfg,
+          shrinkage: shrinkageInjecte,
+          etp: netFte,
+          heuresTravaillees: heuresTravailleesParDefaut(cfg.amplitude || heuresOuverture, shrinkageInjecte),
+        },
+      };
+    });
+    if (!multi) {
+      setEtpMoyens(netFte);
+      const lu = nombre(netFte);
+      setEtpMoyensAppliques(lu != null && lu >= 0 ? lu : null);
+    }
   };
 
   const appliquerRemplissage = () => {
@@ -2527,6 +2551,15 @@ export default function FlashWFM() {
               <Text style={styles.successText}>{MESSAGE_DEMARRAGE}</Text>
             </View>
           ) : null}
+          {currentStep === 3 || currentStep === 4 ? (
+            <IntegrationsEzPeople
+              skill={skillCourant !== VUE_GLOBALE ? skillCourant : (series[0]?.skill ?? SKILL_DEFAUT)}
+              skills={(series.length ? series : [{ skill: SKILL_DEFAUT }]).map((serie) => serie.skill)}
+              etpRequis={plan && (skillCourant !== VUE_GLOBALE || !multi) ? etpMoyenRequis : null}
+              onSkill={setSkillActif}
+              onInjecter={appliquerCapacite}
+            />
+          ) : null}
 
           {currentStep === 1 ? (
             <View style={styles.card}>
@@ -2555,7 +2588,7 @@ export default function FlashWFM() {
                   {multi ? (
                     <View style={styles.badgeFiles}>
                       <Ionicons name="layers-outline" size={16} color="#0F2D46" />
-                      <Text style={styles.badgeFilesTexte}>{series.length.toLocaleString('fr-FR')} files détectées : {series.map((serie) => serie.skill).join(', ')}</Text>
+                      <Text style={styles.badgeFilesTexte}>{series.length.toLocaleString('fr-FR')} files détectées : {series.map((serie) => libellePerimetre(serie.skill)).join(', ')}</Text>
                     </View>
                   ) : null}
                 </View>
@@ -2688,7 +2721,7 @@ export default function FlashWFM() {
                       : (['dmt', 'delaiTraitement', 'backlog', 'shrinkage', 'occupation', 'amplitude', 'heuresTravaillees'] as const);
                     return (
                       <View key={serie.skill} style={styles.matriceLigne}>
-                        <Text style={[styles.matriceFile, styles.matriceNom]} numberOfLines={1}>{serie.skill}</Text>
+                        <Text style={[styles.matriceFile, styles.matriceNom]} numberOfLines={1}>{libellePerimetre(serie.skill)}</Text>
                         {colonnes.map((champ) => (
                           <View key={champ} style={styles.matriceCell}>
                             <TextInput style={styles.skillInput} value={cfg[champ]} onChangeText={(valeur) => majConfig(serie.skill, champ, valeur)} keyboardType="decimal-pad" />
@@ -2780,7 +2813,7 @@ export default function FlashWFM() {
                     const vide = nombre(valeur) == null;
                     return (
                       <View key={serie.skill} style={styles.skillChamp}>
-                        <Text style={styles.skillLabel}>{serie.skill}</Text>
+                        <Text style={styles.skillLabel}>{libellePerimetre(serie.skill)}</Text>
                         <TextInput
                           style={[styles.skillInput, fichierEtpCharge && styles.etpSaisieGrisee, !fichierEtpCharge && vide && styles.etpSaisieAlerte]}
                           value={valeur}
@@ -3028,15 +3061,15 @@ function moyenne(valeurs: number[]) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC', fontFamily: 'Inter, system-ui, sans-serif' },
-  headerContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 20, gap: 12, flexWrap: 'wrap', overflow: 'visible', zIndex: 5 },
+  container: { flex: 1, backgroundColor: '#F7F6F1', fontFamily: 'Inter, system-ui, sans-serif' },
+  headerContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 20, gap: 12, flexWrap: 'wrap', overflow: 'visible', zIndex: 40 },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 },
   headerBrandEtroit: { width: '100%' },
   logoBadge: { backgroundColor: '#0F2D46', padding: 10, borderRadius: 8, borderWidth: 1.5, borderColor: '#F4C430', alignItems: 'center', justifyContent: 'center' },
   headerTextContainer: { alignItems: 'flex-start', flexShrink: 1 },
   brandTitle: { fontSize: 26, fontWeight: '700', color: '#0F2D46', letterSpacing: 1 },
   brandTitleEtroit: { fontSize: 22 },
-  brandTitleSub: { color: '#F4C430', fontWeight: '300' },
+  brandTitleSub: { color: '#F59E0B', fontWeight: '600' },
   brandByline: { fontSize: 12, color: '#687581', fontWeight: '500', marginTop: 1 },
   brandSubtitle: { fontSize: 11, color: '#687581', fontWeight: '500', letterSpacing: 1.5, marginTop: 2 },
   headerOffre: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, width: '100%', flexBasis: '100%', flexShrink: 0, zIndex: 6 },

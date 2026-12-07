@@ -1,3 +1,4 @@
+import { libelleSkill } from './ezPeople';
 import { nombre, normaliserJour, type PlanLigne } from './wizard';
 
 export const SKILL_DEFAUT = 'Général';
@@ -198,7 +199,7 @@ export function dmtPondere(series: SerieSkill[]): number | null {
 }
 
 export function libellePerimetre(skill: string) {
-  return skill === VUE_GLOBALE ? 'Vue globale (toutes les files)' : skill;
+  return skill === VUE_GLOBALE ? 'Vue globale (toutes les files)' : libelleSkill(skill);
 }
 
 export function heuresTravailleesParDefaut(amplitude: string, shrinkage: string) {

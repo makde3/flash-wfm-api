@@ -1,5 +1,13 @@
 export const ENTETE_MODELE = ['Date', 'File', 'Volume', 'DMT'] as const;
-export const SKILLS_EXEMPLE = ['Accueil', 'Support'] as const;
+export const SKILLS_EXEMPLE = ['SUPPORT_N1', 'FACTU', 'ONBOARDING', 'CC_BO', 'VIP_CARE'] as const;
+
+const PROFIL_EXEMPLE: Record<(typeof SKILLS_EXEMPLE)[number], { part: number; dmt: number }> = {
+  SUPPORT_N1: { part: 1, dmt: 280 },
+  FACTU: { part: 0.55, dmt: 420 },
+  ONBOARDING: { part: 0.35, dmt: 640 },
+  CC_BO: { part: 0.48, dmt: 360 },
+  VIP_CARE: { part: 0.22, dmt: 510 },
+};
 
 export type JourEtpExemple = { date: string; etp: number };
 
@@ -21,40 +29,43 @@ function formaterJour(date: Date): string {
   return `${jour}/${mois}/${date.getFullYear()}`;
 }
 
-export function lignesModele(aujourdHui = new Date()): (string | number)[][] {
-  const ancre = ancreMidi(aujourdHui);
-  const ligne = (decalage: number, file: string, volume: number, dmt: number) => {
-    return [formaterJour(ajouterJours(ancre, -decalage)), file, volume, dmt];
-  };
+function joursDemo() {
+  const jours: Date[] = [];
+  const debut = new Date(2026, 10, 1, 12, 0, 0, 0);
+  const fin = new Date(2026, 11, 31, 12, 0, 0, 0);
+  for (let date = debut; date.getTime() <= fin.getTime(); date = ajouterJours(date, 1)) jours.push(date);
+  return jours;
+}
+
+export function lignesModele(): (string | number)[][] {
   return [
     [...ENTETE_MODELE],
-    ligne(2, SKILLS_EXEMPLE[0], 128, 360),
-    ligne(2, SKILLS_EXEMPLE[1], 42, 480),
-    ligne(1, SKILLS_EXEMPLE[0], 116, 340),
-    ligne(1, SKILLS_EXEMPLE[1], 38, 450),
+    ...joursDemo().slice(0, 2).flatMap((date) => SKILLS_EXEMPLE.map((skill) => {
+      const profil = PROFIL_EXEMPLE[skill];
+      const weekend = date.getDay() === 0 || date.getDay() === 6;
+      const volume = Math.max(4, Math.round((weekend ? 22 : 120) * profil.part));
+      return [formaterJour(date), skill, volume, profil.dmt];
+    })),
   ];
 }
 
-export function historiqueExemple(aujourdHui = new Date()): Record<string, string | number>[] {
-  const ancre = ancreMidi(aujourdHui);
-  const lignes: Record<string, string | number>[] = [];
-  for (let decalage = 21; decalage >= 1; decalage -= 1) {
-    const date = ajouterJours(ancre, -decalage);
-    const index = 21 - decalage;
+export function historiqueExemple(): Record<string, string | number>[] {
+  return joursDemo().flatMap((date, index) => {
     const weekend = date.getDay() === 0 || date.getDay() === 6;
-    const volume = weekend ? 35 + (index % 4) * 5 : 95 + ((index * 13) % 55);
-    const dmt = 300 + ((index * 17) % 90);
     const dateTexte = formaterJour(date);
-    lignes.push({ Date: dateTexte, File: SKILLS_EXEMPLE[0], Volume: volume, DMT: dmt });
-    lignes.push({ Date: dateTexte, File: SKILLS_EXEMPLE[1], Volume: Math.max(8, Math.round(volume * 0.42)), DMT: dmt + 80 });
-  }
-  return lignes;
+    return SKILLS_EXEMPLE.map((skill) => {
+      const profil = PROFIL_EXEMPLE[skill];
+      const base = weekend ? 20 : 118;
+      const volume = Math.max(4, Math.round(base * profil.part + ((index * 7) % 17)));
+      return { Date: dateTexte, File: skill, Volume: volume, DMT: profil.dmt };
+    });
+  });
 }
 
-/** Effectif combiné Accueil + Support, plus bas le week-end pour laisser voir des écarts. */
+/** Effectif combiné des files E-Z Suite, plus bas le week-end pour laisser voir des écarts. */
 function etpCombine(date: Date): number {
-  const semaine = [4, 9, 8, 8, 8, 7, 4];
-  return semaine[date.getDay()] ?? 8;
+  const semaine = [6, 18, 17, 16, 16, 15, 7];
+  return semaine[date.getDay()] ?? 16;
 }
 
 /**

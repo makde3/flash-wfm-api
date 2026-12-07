@@ -290,7 +290,7 @@ export default function SyntheseExecutive({
         <View style={styles.feuille}>
           <View style={styles.entete}>
             <View style={styles.enteteTitres}>
-              <Text style={styles.kicker}>Flash WFM · 1 page</Text>
+              <Text style={styles.kicker}>E-Z Forecast · 1 page</Text>
               <Text style={styles.titre}>Synthèse exécutive</Text>
             </View>
             <View style={styles.actions}>

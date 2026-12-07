@@ -30,7 +30,7 @@ export type DossierSynthese = {
   verdict: string;
 };
 
-const FICHIER = 'Synthese_Staffing_FlashWFM';
+const FICHIER = 'Synthese_Staffing_EZForecast';
 
 const BORD_FIN = { style: 'thin', color: { rgb: 'E2E8F0' } };
 const BORDURE = { top: BORD_FIN, bottom: BORD_FIN, left: BORD_FIN, right: BORD_FIN };
@@ -107,7 +107,7 @@ export function classeurSynthese(dossier: DossierSynthese) {
   const modeles = dossier.modeles;
   const largeurLigne = modeles.length + 1;
   const lignes: (string | number)[][] = [
-    ligneComplete(['Fiche de Synthèse Exécutive - Flash WFM'], largeurLigne),
+    ligneComplete(['Fiche de Synthèse Exécutive - E-Z Forecast'], largeurLigne),
     ligneComplete([dateDuJour()], largeurLigne),
     ligneComplete([], largeurLigne),
     ligneComplete(['Hypothèses'], largeurLigne),
@@ -236,9 +236,9 @@ export function classeurSynthese(dossier: DossierSynthese) {
 
   const classeur = XLSXStyle.utils.book_new();
   classeur.Props = {
-    Title: 'Fiche de Synthèse Exécutive - Flash WFM',
+    Title: 'Fiche de Synthèse Exécutive - E-Z Forecast',
     Subject: 'Synthèse staffing',
-    Author: 'Flash WFM',
+    Author: 'E-Z Forecast',
   };
   XLSXStyle.utils.book_append_sheet(classeur, feuille, 'Synthèse & Cadre');
   return classeur;
@@ -270,14 +270,14 @@ export async function exporterSynthesePptx(dossier: DossierSynthese) {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE';
-  pptx.title = 'Fiche de Synthèse Exécutive - Flash WFM';
-  pptx.author = 'Flash WFM';
+  pptx.title = 'Fiche de Synthèse Exécutive - E-Z Forecast';
+  pptx.author = 'E-Z Forecast';
   pptx.subject = 'Synthèse staffing';
   pptx.company = 'Mak Consult';
   const slide = pptx.addSlide();
   slide.background = { color: 'FFFFFF' };
   slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.92, fill: { color: '0F2D46' } });
-  slide.addText('Fiche de Synthèse Exécutive - Flash WFM', {
+  slide.addText('Fiche de Synthèse Exécutive - E-Z Forecast', {
     x: 0.4, y: 0.12, w: 10, h: 0.4, fontFace: 'Calibri', fontSize: 22, bold: true, color: 'FFFFFF', margin: 0,
   });
   slide.addText(dateDuJour(), {

@@ -94,7 +94,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   if (!ready) {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E6E9EE' }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F7F6F1' }}>
         <ActivityIndicator color="#0F2D46" />
       </View>
     );

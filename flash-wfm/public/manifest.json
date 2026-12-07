@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Flash WFM",
-  "short_name": "Flash WFM",
+  "name": "E-Z Forecast",
+  "short_name": "E-Z Forecast",
   "description": "Dimensionnement et plan de production.",
   "lang": "fr",
   "start_url": "/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#0F2D46",
-  "background_color": "#0F2D46",
+  "background_color": "#F7F6F1",
   "icons": [
     {
       "src": "/icons/icon-192.png",

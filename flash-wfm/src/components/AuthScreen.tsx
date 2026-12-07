@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import LogoEz from './LogoEz';
+import SuiteSwitcher from './SuiteSwitcher';
 import PiedLegal from './PiedLegal';
 import type { IdDocumentLegal } from '../constants/legal';
 import { LienReinitialisation } from '../lib/session';
@@ -163,11 +165,15 @@ export default function AuthScreen({ modeInitial = 'connexion', emailConfirme = 
             </TouchableOpacity>
           ) : null}
         <View style={styles.card}>
-          <Text style={styles.title}>FLASH <Text style={styles.titleAccent}>WFM</Text></Text>
+          <View style={styles.marque}>
+            <LogoEz size={48} />
+            <Text style={styles.title}>E-Z <Text style={styles.titleAccent}>Forecast</Text></Text>
+            <SuiteSwitcher />
+          </View>
           <Text style={styles.byline}>by MakConsult</Text>
           {emailConfirme ? (
             <View style={styles.banner}>
-              <Text style={styles.bannerText}>Adresse e-mail confirmée, bienvenue sur Flash WFM !</Text>
+              <Text style={styles.bannerText}>Adresse e-mail confirmée, bienvenue sur E-Z Forecast !</Text>
             </View>
           ) : null}
           {erreurConfirmation ? (
@@ -288,14 +294,15 @@ export default function AuthScreen({ modeInitial = 'connexion', emailConfirme = 
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#E6E9EE', padding: 16 },
+  screen: { flex: 1, backgroundColor: '#F7F6F1', padding: 16 },
   corps: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 16 },
   colonne: { width: '100%', maxWidth: 420 },
   retour: { alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center', marginBottom: 8 },
   retourTexte: { color: '#687581', fontSize: 14, fontWeight: '500' },
   card: { backgroundColor: '#FFFFFF', width: '100%', maxWidth: 420, borderRadius: 8, padding: 24, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 },
   title: { fontSize: 28, fontWeight: '700', color: '#0F2D46', letterSpacing: 0, textAlign: 'center' },
-  titleAccent: { color: '#F4C430', fontWeight: '300' },
+  titleAccent: { color: '#F59E0B', fontWeight: '600' },
+  marque: { alignItems: 'center', gap: 8, marginBottom: 4 },
   byline: { textAlign: 'center', color: '#687581', fontSize: 12, marginBottom: 18 },
   banner: {
     backgroundColor: '#E7F6F4',

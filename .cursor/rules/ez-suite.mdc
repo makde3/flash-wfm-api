@@ -1,0 +1,30 @@
+---
+description: Charte MakConsult et écosystème E-Z Suite pour E-Z Forecast
+alwaysApply: true
+---
+
+# E-Z Suite
+
+Le produit visible s'appelle **E-Z Forecast**. Ne pas réintroduire le titre « Flash WFM » dans l'interface, le `<title>`, les exports ou le favicon.
+
+Couleurs : Navy `#0F2D46`, Or `#F4C430`, Orange `#F59E0B`, fond crème `#F7F6F1`, cartes `#FFFFFF`, bordures `#E2E0D8`. Texte `#1E293B`. Rayon 8. Titres en graisse 600 ou 700.
+
+Logo officiel obligatoire (favicon `public/icon.svg` et en-têtes) :
+
+```svg
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="#16273B" />
+  <path d="M18 24 H42 V34 H28 V45 H38 V55 H28 V66 H42 V76 H18 Z" fill="#FFFFFF" />
+  <path d="M47 24 H81 V34 L59.5 66 H81 V76 H47 V66 L68.5 34 H47 Z" fill="#FFFFFF" />
+  <line x1="22" y1="74" x2="43" y2="50" stroke="#F59E0B" stroke-width="3.2" stroke-dasharray="5.2 3.7" stroke-linecap="butt" />
+  <line x1="43" y1="50" x2="53" y2="60" stroke="#F59E0B" stroke-width="3.2" stroke-dasharray="0 3.87 6.4 3.87" stroke-linecap="butt" />
+  <line x1="53" y1="60" x2="74" y2="36" stroke="#F59E0B" stroke-width="3.2" stroke-dasharray="5.2 3.7" stroke-linecap="butt" />
+  <polygon points="81.4,27.6 77.9,39.8 69.7,32.6" fill="#F59E0B" />
+</svg>
+```
+
+Switcher **E-Z SUITE** : E-Z People `https://ez-people.vercel.app`, E-Z Perf `https://ez-perf.vercel.app`, E-Z Forecast (application courante).
+
+Skills standards : `SUPPORT_N1` Support N1, `FACTU` Facturation, `ONBOARDING` Onboarding, `CC_BO` Back-Office, `VIP_CARE` Rétention & VIP.
+
+Le connecteur capacitaire lit `GET /api/v1/capacity` sur l'URL E-Z People saisie par l'utilisateur. Ne pas modifier les noms de variables d'environnement, les URLs Render, les tables Supabase ni les produits Stripe.

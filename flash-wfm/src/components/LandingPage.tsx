@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import LogoEz from './LogoEz';
+import SuiteSwitcher from './SuiteSwitcher';
 import PiedLegal from './PiedLegal';
 import DemoModal from './DemoModal';
 import { noterPaiementApresConnexion } from '../lib/proRequest';
@@ -58,12 +60,11 @@ export default function LandingPage({ onConnexion, onEssai }: LandingPageProps) 
         <View style={styles.contenu}>
           <View style={[styles.header, etroit && styles.headerEtroit, { paddingTop: MARGE_HAUT }]}>
             <View style={styles.marque}>
-              <View style={styles.logo}>
-                <Ionicons name="flash" size={22} color="#F4C430" />
-              </View>
+              <LogoEz size={44} />
               <View>
-                <Text style={styles.nom}>FLASH <Text style={styles.nomAccent}>WFM</Text></Text>
+                <Text style={styles.nom}>E-Z <Text style={styles.nomAccent}>Forecast</Text></Text>
                 <Text style={styles.badge}>by MakConsult</Text>
+                <SuiteSwitcher />
               </View>
             </View>
             <TouchableOpacity style={styles.connexion} onPress={onConnexion} accessibilityRole="button">
@@ -168,7 +169,7 @@ function ListePuces({ lignes }: { lignes: string[] }) {
 }
 
 const styles = StyleSheet.create({
-  ecran: { flex: 1, backgroundColor: '#F8FAFC' },
+  ecran: { flex: 1, backgroundColor: '#F7F6F1' },
   scroll: { flexGrow: 1 },
   contenu: { width: '100%', maxWidth: 1080, alignSelf: 'center', paddingHorizontal: 20, paddingBottom: 12 },
   header: {
@@ -189,7 +190,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   nom: { color: '#0F2D46', fontSize: 20, fontWeight: '700', letterSpacing: 0.2 },
-  nomAccent: { color: '#F4C430', fontWeight: '300' },
+  nomAccent: { color: '#F59E0B', fontWeight: '600' },
   badge: { color: '#687581', fontSize: 12, fontWeight: '500', marginTop: 1 },
   connexion: {
     backgroundColor: '#FFFFFF',
