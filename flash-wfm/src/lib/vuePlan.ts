@@ -63,6 +63,51 @@ function arrondir(valeur: number, decimales: number) {
   return Math.round(valeur * puissance) / puissance;
 }
 
+export type PointGraphique = { label: string; volume: number; etp: number };
+
+function labelCourt(date: string) {
+  const jour = date.match(/^(\d{2}\/\d{2})\/\d{4}$/);
+  if (jour) return jour[1];
+  const mois = date.match(/^(\d{2})\/(\d{4})$/);
+  if (mois) return `${mois[1]}/${mois[2].slice(2)}`;
+  return date;
+}
+
+export function pointsLectureGraphique(plan: PlanLigne[]): PointGraphique[] {
+  const maille = plan.length <= 45 ? 'jour' : plan.length <= 180 ? 'semaine' : 'mois';
+  const ouverts = plan.filter((ligne) => jourRetenu(ligne.date, ligne.volume_prevu, ligne.etp_moyen_requis));
+  const source = ouverts.length ? ouverts : plan;
+  if (maille === 'jour') {
+    return source.map((ligne) => ({ label: labelCourt(ligne.date), volume: ligne.volume_prevu, etp: ligne.etp_moyen_requis }));
+  }
+  const groupes = new Map<string, { label: string; volumes: number[]; etps: number[] }>();
+  for (const ligne of source) {
+    const date = parserJour(ligne.date);
+    let cle = ligne.date;
+    let label = labelCourt(ligne.date);
+    if (maille === 'semaine' && date) {
+      const iso = semaineIso(date);
+      cle = `${iso.annee}-W${String(iso.semaine).padStart(2, '0')}`;
+      label = `S${iso.semaine}/${String(iso.annee).slice(2)}`;
+    } else if (maille === 'mois') {
+      const id = idMois(ligne.date);
+      if (id) {
+        cle = id;
+        label = labelCourt(id);
+      }
+    }
+    const courant = groupes.get(cle) ?? { label, volumes: [], etps: [] };
+    courant.volumes.push(ligne.volume_prevu);
+    courant.etps.push(ligne.etp_moyen_requis);
+    groupes.set(cle, courant);
+  }
+  return [...groupes.values()].map((groupe) => ({
+    label: groupe.label,
+    volume: Math.round(moyenne(groupe.volumes) ?? 0),
+    etp: Math.round((moyenne(groupe.etps) ?? 0) * 10) / 10,
+  }));
+}
+
 export function jourRetenu(date: string, volume: number, etp: number) {
   const jour = parserJour(date);
   if (!jour) return volume > 0 || etp > 0;

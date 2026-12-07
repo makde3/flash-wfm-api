@@ -37,7 +37,7 @@ export default function CombinedChart({ points }: { points: ChartPoint[] }) {
           <Tooltip formatter={(value, name) => [Number(value).toLocaleString('fr-FR'), name]} />
           <Legend />
           <Area yAxisId="volume" type="monotone" dataKey="volume" name="Volume prévu" stroke="#0F2D46" fill="#0F2D46" fillOpacity={0.18} strokeWidth={2} />
-          <Line yAxisId="etp" type="monotone" dataKey="etp" name="ETP requis" stroke="#2E8F86" strokeWidth={3} dot={{ r: 4, fill: '#2E8F86', stroke: '#FFFFFF', strokeWidth: 1 }} />
+          <Line yAxisId="etp" type="monotone" dataKey="etp" name="ETP requis" stroke="#2E8F86" strokeWidth={3} dot={points.length > 35 ? false : { r: 4, fill: '#2E8F86', stroke: '#FFFFFF', strokeWidth: 1 }} activeDot={points.length > 35 ? false : { r: 5 }} />
         </ComposedChart>
       </ResponsiveContainer>
     </View>

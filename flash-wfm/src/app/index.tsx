@@ -18,7 +18,7 @@ import BarreLaterale, { type VueApp } from '../components/BarreLaterale';
 import { lireCapacite, lireReglageEzPeople, ligneDuSkill, tauxDemarque } from '../lib/ezPeople';
 import { historiqueExemple, lignesModele, lignesModeleEtp, planningEtpExemple } from '../lib/exempleHistorique';
 import { appliquerAjustements, periodesAjustables, saisiePourcentageValide } from '../lib/ajustements';
-import { MOIS_HORIZON, presenterPlan, type LignePresentee, type MoisHorizon, type VuePlan } from '../lib/vuePlan';
+import { MOIS_HORIZON, pointsLectureGraphique, presenterPlan, type LignePresentee, type MoisHorizon, type VuePlan } from '../lib/vuePlan';
 import { estChomeParDefaut, ferieDuJour, ouvertureWeekend, type FerieColonne } from '../lib/feries';
 import {
   SKILL_DEFAUT,
@@ -302,31 +302,34 @@ function texteCouverture(valeur: number | null) {
   return `${valeur.toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
 }
 
-function couleurEcart(valeur: number | null) {
-  if (valeur == null || valeur === 0) return '#0F2D46';
-  return valeur < 0 ? '#A33B32' : '#1F7A4D';
-}
-
-function teinteCouverture(valeur: number | null): 'ok' | 'bas' | 'haut' | 'vide' {
+function teinteCouverture(valeur: number | null): 'critique' | 'tension' | 'optimal' | 'vide' {
   if (valeur == null || !Number.isFinite(valeur)) return 'vide';
-  if (valeur < 95) return 'bas';
-  if (valeur > 105) return 'haut';
-  return 'ok';
+  if (valeur < 85) return 'critique';
+  if (valeur < 95) return 'tension';
+  return 'optimal';
 }
 
 function couleurCouverture(valeur: number | null) {
   const teinte = teinteCouverture(valeur);
-  if (teinte === 'bas') return '#B91C1C';
-  if (teinte === 'haut') return '#C2410C';
-  if (teinte === 'ok') return '#15803D';
-  return '#0F2D46';
+  if (teinte === 'critique') return '#DC2626';
+  if (teinte === 'tension') return '#D97706';
+  if (teinte === 'optimal') return '#16A34A';
+  return '#1E293B';
+}
+
+function fondCouverture(valeur: number | null) {
+  const teinte = teinteCouverture(valeur);
+  if (teinte === 'critique') return '#FEF2F2';
+  if (teinte === 'tension') return '#FFFBEB';
+  if (teinte === 'optimal') return '#F0FDF4';
+  return undefined;
 }
 
 function libelleCouverture(valeur: number | null) {
   const teinte = teinteCouverture(valeur);
-  if (teinte === 'bas') return '< 95 %';
-  if (teinte === 'haut') return '> 105 %';
-  if (teinte === 'ok') return '95–105 %';
+  if (teinte === 'critique') return 'Critique < 85 %';
+  if (teinte === 'tension') return 'Tension 85–95 %';
+  if (teinte === 'optimal') return 'Optimal ≥ 95 %';
   return '';
 }
 
@@ -660,7 +663,7 @@ function Stepper({ etape, etapeMax, peutOuvrir, onAller }: { etape: Etape; etape
   );
 }
 
-type CellulePlan = { key: string; texte: string; couleur?: string; fort?: boolean };
+type CellulePlan = { key: string; texte: string; couleur?: string; fond?: string; fort?: boolean };
 type LignePlan = { libelle: string; alt: boolean; cellules: CellulePlan[] };
 
 const FOND_LIGNE = '#FFFFFF';
@@ -809,12 +812,12 @@ function lignesPlan(plan: PlanLigne[], couvertures: LigneCouverture[] | null, et
     {
       libelle: 'Écart ETP',
       alt: true,
-      cellules: couvertures.map((ligne, index) => ({ key: `ec-${index}`, texte: texteEcart(ligne.ecart), couleur: couleurEcart(ligne.ecart), fort: true })),
+      cellules: couvertures.map((ligne, index) => ({ key: `ec-${index}`, texte: texteEcart(ligne.ecart), couleur: couleurCouverture(ligne.couverture), fond: fondCouverture(ligne.couverture), fort: true })),
     },
     {
       libelle: 'Taux de couverture (%)',
       alt: false,
-      cellules: couvertures.map((ligne, index) => ({ key: `c-${index}`, texte: texteCouverture(ligne.couverture), couleur: couleurCouverture(ligne.couverture), fort: true })),
+      cellules: couvertures.map((ligne, index) => ({ key: `c-${index}`, texte: texteCouverture(ligne.couverture), couleur: couleurCouverture(ligne.couverture), fond: fondCouverture(ligne.couverture), fort: true })),
     },
   );
   return lignes;
@@ -850,7 +853,7 @@ function TableauPlanWeb({ plan, couvertures, etpPlanifies, volumeAjuste, feries,
           React.createElement('td', { style: styleLibelle(ligne.alt) }, ligne.libelle),
           ligne.cellules.map((cellule, index) => {
             const ferie = feries?.[index] ?? null;
-            return React.createElement('td', { key: cellule.key, style: styleValeur(ligne.alt, cellule.couleur, cellule.fort, ferie?.chome ? '#F5F3FF' : undefined, !!ferie) }, cellule.texte);
+            return React.createElement('td', { key: cellule.key, style: styleValeur(ligne.alt, cellule.couleur, cellule.fort, ferie?.chome ? '#F5F3FF' : cellule.fond, !!ferie) }, cellule.texte);
           }),
         )),
       ),
@@ -929,7 +932,7 @@ function HorizontalPlan({ plan, couvertures, etpPlanifies, volumeAjuste, feries,
               {ligne.cellules.map((cellule, index) => {
                 const ferie = feries?.[index] ?? null;
                 return (
-                  <Text key={cellule.key} numberOfLines={1} style={[styles.hCell, ferie && styles.hCellFerie, ferie?.chome && styles.hCellChome, cellule.fort && styles.hCellFort, cellule.couleur ? { color: cellule.couleur } : null]}>{cellule.texte}</Text>
+                  <Text key={cellule.key} numberOfLines={1} style={[styles.hCell, ferie && styles.hCellFerie, ferie?.chome && styles.hCellChome, !ferie?.chome && cellule.fond ? { backgroundColor: cellule.fond } : null, cellule.fort && styles.hCellFort, cellule.couleur ? { color: cellule.couleur } : null]}>{cellule.texte}</Text>
                 );
               })}
             </View>
@@ -2528,7 +2531,7 @@ export default function FlashWFM() {
           {vueApp === 'simulateur' ? (
           <>
           <View style={styles.simulateurEntete}>
-            <Text style={styles.panelTitle}>Simulateur WFM</Text>
+            <Text style={styles.panelTitle}>Prévision & Plan</Text>
             <TouchableOpacity onPress={reinitialiser} accessibilityRole="button">
               <Text style={styles.resetText}>Réinitialiser</Text>
             </TouchableOpacity>
@@ -2854,11 +2857,11 @@ export default function FlashWFM() {
                       <Text style={styles.statLabel}>ETP requis moyen</Text>
                       <Text style={styles.statValue}>{etpMoyenRequis.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}</Text>
                     </View>
-                    <View style={styles.statCard}>
+                    <View style={[styles.statCard, fondCouverture(couvertureMoyenne) ? { backgroundColor: fondCouverture(couvertureMoyenne) } : null]}>
                       <View style={styles.kpiHead}>
                         <Text style={styles.statLabel}>Couverture</Text>
                         {couvertureMoyenne != null ? (
-                          <Text style={[styles.kpiBadge, teinteCouverture(couvertureMoyenne) === 'bas' && styles.kpiBadgeBas, teinteCouverture(couvertureMoyenne) === 'haut' && styles.kpiBadgeHaut, teinteCouverture(couvertureMoyenne) === 'ok' && styles.kpiBadgeOk]}>
+                          <Text style={[styles.kpiBadge, teinteCouverture(couvertureMoyenne) === 'critique' && styles.kpiBadgeCritique, teinteCouverture(couvertureMoyenne) === 'tension' && styles.kpiBadgeTension, teinteCouverture(couvertureMoyenne) === 'optimal' && styles.kpiBadgeOptimal]}>
                             {libelleCouverture(couvertureMoyenne)}
                           </Text>
                         ) : null}
@@ -2866,7 +2869,7 @@ export default function FlashWFM() {
                       <Text style={[styles.statValue, { color: couleurCouverture(couvertureMoyenne) }]}>{couvertureMoyenne != null ? texteCouverture(couvertureMoyenne) : '—'}</Text>
                     </View>
                   </View>
-                  <CombinedChart points={(presentation?.plan ?? planAjuste ?? plan ?? []).map((row) => ({ label: dateCourte(row.date), volume: row.volume_prevu, etp: row.etp_moyen_requis }))} />
+                  <CombinedChart points={pointsLectureGraphique(planAjuste ?? plan ?? [])} />
                   <View nativeID="tour-plan" style={styles.planHeader}>
                     <Text style={styles.planHeaderTitle}>Plan de production</Text>
                     <View style={styles.planActions}>
@@ -3305,9 +3308,9 @@ const styles = StyleSheet.create({
   statValue: { color: '#0F2D46', fontSize: 22, fontWeight: '600' },
   kpiHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 },
   kpiBadge: { overflow: 'hidden', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, fontSize: 11, fontWeight: '600' },
-  kpiBadgeOk: { backgroundColor: '#DCFCE7', color: '#166534' },
-  kpiBadgeBas: { backgroundColor: '#FEE2E2', color: '#991B1B' },
-  kpiBadgeHaut: { backgroundColor: '#FFEDD5', color: '#9A3412' },
+  kpiBadgeCritique: { backgroundColor: '#FEF2F2', color: '#DC2626' },
+  kpiBadgeTension: { backgroundColor: '#FFFBEB', color: '#D97706' },
+  kpiBadgeOptimal: { backgroundColor: '#F0FDF4', color: '#16A34A' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#FFFFFF', borderTopWidth: 1, borderTopColor: '#E2E8F0', paddingHorizontal: 16, paddingVertical: 12 },
   footerInner: { width: '100%', maxWidth: 1100, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   footerBack: { flex: 1, minWidth: 0, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#FFFFFF', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 16, minHeight: 40, alignItems: 'center', justifyContent: 'center' },

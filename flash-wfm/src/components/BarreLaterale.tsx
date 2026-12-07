@@ -9,7 +9,7 @@ import SuiteSwitcher from './SuiteSwitcher';
 export type VueApp = 'simulateur' | 'integrations' | 'abonnement';
 
 const LIENS: { id: VueApp; label: string }[] = [
-  { id: 'simulateur', label: 'Simulateur WFM' },
+  { id: 'simulateur', label: 'Prévision & Plan' },
   { id: 'integrations', label: 'Intégrations' },
   { id: 'abonnement', label: 'Abonnement' },
 ];
