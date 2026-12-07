@@ -9,14 +9,13 @@ import SelecteurSkill from '../components/SelecteurSkill';
 import SyntheseExecutive, { type ResultatModele } from '../components/SyntheseExecutive';
 import { useAuth } from '../context/AuthContext';
 import { LienReinitialisation } from '../lib/session';
-import { deconnecter } from '../lib/deconnexion';
 import { supabase } from '../lib/supabase';
 import { envoyerRetour, TYPES_RETOUR, type TypeRetour } from '../lib/feedback';
 import { envoyerDemandePro, lienStripePro, urlPaiementPro, annulerPaiementApresConnexion } from '../lib/proRequest';
 import PiedLegal from '../components/PiedLegal';
-import LogoEz from '../components/LogoEz';
-import SuiteSwitcher from '../components/SuiteSwitcher';
 import IntegrationsEzPeople from '../components/IntegrationsEzPeople';
+import BarreLaterale, { type VueApp } from '../components/BarreLaterale';
+import { lireCapacite, lireReglageEzPeople, ligneDuSkill, tauxDemarque } from '../lib/ezPeople';
 import { historiqueExemple, lignesModele, lignesModeleEtp, planningEtpExemple } from '../lib/exempleHistorique';
 import { appliquerAjustements, periodesAjustables, saisiePourcentageValide } from '../lib/ajustements';
 import { MOIS_HORIZON, presenterPlan, type LignePresentee, type MoisHorizon, type VuePlan } from '../lib/vuePlan';
@@ -41,7 +40,6 @@ import { marquerNouveautesVues, marquerTourVu, nouveautesDejaVues, tourDejaVu } 
 import { ETAPES_GUIDE, lancerTourDriver } from '../lib/tourGuide';
 import { enregistrerLienEtp, enregistrerLienSource, lireLiensProfil } from '../lib/sourceProfil';
 import { enregistrerResetWizard } from '../lib/wizardStore';
-import { useInstallationPwa } from '../lib/installationPwa';
 import {
   couverturesDuPlan,
   ecrireCache,
@@ -584,88 +582,6 @@ function ModaleInstallation({ visible, onFermer }: { visible: boolean; onFermer:
         </View>
       </View>
     </Modal>
-  );
-}
-
-function HeaderLogo({
-  abonnementActif,
-  paiementEnCours,
-  onAbonnement,
-  onPasserPro,
-  onReinitialiser,
-  onFeedback,
-}: {
-  abonnementActif: boolean;
-  paiementEnCours: boolean;
-  onAbonnement: () => void;
-  onPasserPro: () => void;
-  onReinitialiser: () => void;
-  onFeedback: () => void;
-}) {
-  const { profile, isPro } = useAuth();
-  const installation = useInstallationPwa();
-  const { width } = useWindowDimensions();
-  const etroit = width < 760;
-  const comptePro = profile?.plan === 'pro';
-  const libelleStatut = profile?.role === 'admin'
-    ? '🛡️ ADMIN'
-    : comptePro
-      ? '👑 PRO'
-      : 'Plan Découverte gratuit';
-  return (
-    <View style={styles.headerContainer}>
-      <View style={[styles.headerBrand, etroit && styles.headerBrandEtroit]}>
-        <LogoEz size={48} />
-        <View style={styles.headerTextContainer}>
-          <Text style={[styles.brandTitle, etroit && styles.brandTitleEtroit]}>
-            E-Z <Text style={styles.brandTitleSub}>Forecast</Text>
-          </Text>
-          <Text style={styles.brandByline}>by MakConsult • v2.1</Text>
-          <Text style={styles.brandSubtitle}>DATA · MÉTIER · PERFORMANCE</Text>
-          <SuiteSwitcher />
-        </View>
-      </View>
-      <View style={styles.headerOffre}>
-        <View style={[styles.essaiChip, !comptePro && profile?.role !== 'admin' && styles.essaiChipFree]}>
-          <Text style={styles.essaiTexte}>{libelleStatut}</Text>
-        </View>
-        {comptePro ? null : (
-          <TouchableOpacity style={styles.proHeaderBtn} onPress={onPasserPro}>
-            <Text style={styles.proHeaderTexte}>Passer en Pro ⚡</Text>
-          </TouchableOpacity>
-        )}
-      </View>
-      <View style={[styles.headerActions, etroit && styles.headerActionsEtroit]}>
-        {installation.visible ? (
-          <TouchableOpacity style={styles.installBtn} onPress={installation.installer}>
-            <Ionicons name="phone-portrait-outline" size={16} color="#0F2D46" />
-            <Text style={styles.installBtnTexte}>Installer l'app</Text>
-          </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity style={styles.resetBtn} onPress={onFeedback}>
-          <Text style={styles.resetText}>Une idée ?</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={styles.resetBtn} onPress={onReinitialiser}>
-          <Text style={styles.resetText}>Réinitialiser</Text>
-        </TouchableOpacity>
-        {abonnementActif ? (
-          <TouchableOpacity style={[styles.logoutBtn, paiementEnCours && styles.generateBtnDisabled]} onPress={onAbonnement} disabled={paiementEnCours}>
-            <Text style={styles.logoutText} numberOfLines={1}>
-              {paiementEnCours ? 'Connexion au serveur...' : 'Gérer mon abonnement'}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-        {__DEV__ && (
-          <View style={[styles.devBadge, isPro ? styles.devBadgePro : styles.devBadgeFree]}>
-            <Text style={styles.devBadgeText}>{isPro ? 'DEV : PRO' : 'DEV : FREE'}</Text>
-          </View>
-        )}
-        <TouchableOpacity style={styles.logoutBtn} onPress={() => { void deconnecter(); }}>
-          <Text style={styles.logoutText}>Déconnexion</Text>
-        </TouchableOpacity>
-      </View>
-      <ModaleInstallation visible={installation.aideIos} onFermer={installation.fermerAide} />
-    </View>
   );
 }
 
@@ -1457,6 +1373,11 @@ export default function FlashWFM() {
   const proVerrouille = !profilPret || !hasProAccess;
   const [modalePro, setModalePro] = useState(false);
   const [paiementEnCours, setPaiementEnCours] = useState(false);
+  const [vueApp, setVueApp] = useState<VueApp>('simulateur');
+  const [tiroir, setTiroir] = useState(false);
+  const [importEz, setImportEz] = useState(false);
+  const { width: largeurEcran } = useWindowDimensions();
+  const etroit = largeurEcran < 760;
   const [messagePaiement, setMessagePaiement] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [nouveautesOuvertes, setNouveautesOuvertes] = useState(false);
@@ -2181,25 +2102,54 @@ export default function FlashWFM() {
     if (champ !== 'etp') oublierPlans();
   };
 
-  const appliquerCapacite = (skill: string, shrinkageInjecte: string, netFte: string) => {
-    setShrinkage(shrinkageInjecte);
-    setCiblesSkills((actuel) => {
-      const serie = series.find((item) => item.skill === skill);
-      const cfg = actuel[skill] ?? configSkill(serie?.dmtMoyen ?? null, { ...socleConfig(), shrinkage: shrinkageInjecte });
-      return {
-        ...actuel,
-        [skill]: {
-          ...cfg,
-          shrinkage: shrinkageInjecte,
-          etp: netFte,
-          heuresTravaillees: heuresTravailleesParDefaut(cfg.amplitude || heuresOuverture, shrinkageInjecte),
-        },
-      };
-    });
-    if (!multi) {
-      setEtpMoyens(netFte);
-      const lu = nombre(netFte);
-      setEtpMoyensAppliques(lu != null && lu >= 0 ? lu : null);
+  const importerDepuisEzPeople = async () => {
+    const reglage = lireReglageEzPeople();
+    if (!reglage.cle.trim()) {
+      setVueApp('integrations');
+      setToast('Renseignez la clé API E-Z People dans Intégrations, puis réessayez.');
+      return;
+    }
+    setImportEz(true);
+    try {
+      const reponse = await lireCapacite(reglage.url, reglage.cle, reglage.start, reglage.end);
+      const cibles = series.length ? series : [{ skill: SKILL_DEFAUT, dmtMoyen: null as number | null }];
+      const maj: { skill: string; shrinkage: string; net: string }[] = [];
+      for (const serie of cibles) {
+        const ligne = ligneDuSkill(reponse.rows, serie.skill);
+        const demarque = ligne ? tauxDemarque(ligne.shrinkage_rate) : null;
+        if (!ligne || demarque == null) continue;
+        maj.push({ skill: serie.skill, shrinkage: String(demarque), net: String(Math.round(ligne.net_fte * 10) / 10) });
+      }
+      if (!maj.length) {
+        setToast('Aucune file ne correspond aux skills renvoyés par E-Z People.');
+        return;
+      }
+      setCiblesSkills((actuel) => {
+        const suivant = { ...actuel };
+        for (const entree of maj) {
+          const serie = cibles.find((item) => item.skill === entree.skill);
+          const cfg = suivant[entree.skill] ?? configSkill(serie?.dmtMoyen ?? null, { ...socleConfig(), shrinkage: entree.shrinkage });
+          suivant[entree.skill] = {
+            ...cfg,
+            shrinkage: entree.shrinkage,
+            etp: entree.net,
+            heuresTravaillees: heuresTravailleesParDefaut(cfg.amplitude || heuresOuverture, entree.shrinkage),
+          };
+        }
+        return suivant;
+      });
+      const premiere = maj[0];
+      if (premiere) setShrinkage(premiere.shrinkage);
+      if (!multi && premiere) {
+        setEtpMoyens(premiere.net);
+        const lu = nombre(premiere.net);
+        setEtpMoyensAppliques(lu != null && lu >= 0 ? lu : null);
+      }
+      setToast(`${maj.length.toLocaleString('fr-FR')} file(s) préremplie(s) : ETP net et taux de démarque.${fichierEtpCharge ? ' Retirez le fichier ETP pour utiliser ces ETP nets.' : ''}`);
+    } catch (error) {
+      setToast(error instanceof Error ? error.message : 'Import E-Z People impossible.');
+    } finally {
+      setImportEz(false);
     }
   };
 
@@ -2529,18 +2479,26 @@ export default function FlashWFM() {
     : null;
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.dashScroll} keyboardShouldPersistTaps="handled">
+    <SafeAreaView style={styles.cadreApp}>
+      {etroit && tiroir ? (
+        <TouchableOpacity style={styles.voileTiroir} onPress={() => setTiroir(false)} accessibilityLabel="Fermer le menu" />
+      ) : null}
+      {!etroit || tiroir ? (
+        <BarreLaterale
+          vue={vueApp}
+          mobile={etroit}
+          onVue={(vue) => { setVueApp(vue); setTiroir(false); }}
+          onFeedback={() => setFeedbackOuvert(true)}
+        />
+      ) : null}
+      <View style={styles.colonne}>
+      <ScrollView style={styles.contenu} contentContainerStyle={styles.dashScroll} keyboardShouldPersistTaps="handled">
         <View style={styles.dash}>
-          <HeaderLogo
-            abonnementActif={profile?.plan === 'pro'}
-            paiementEnCours={paiementEnCours}
-            onAbonnement={profile?.plan === 'pro' ? gererAbonnement : passerAuPro}
-            onPasserPro={() => { void passerAuPro(); }}
-            onReinitialiser={reinitialiser}
-            onFeedback={() => setFeedbackOuvert(true)}
-          />
-          <Stepper etape={currentStep} etapeMax={etapeMax} peutOuvrir={peutOuvrir} onAller={setCurrentStep} />
+          {etroit ? (
+            <TouchableOpacity style={styles.burger} onPress={() => setTiroir(true)} accessibilityRole="button" accessibilityLabel="Ouvrir le menu">
+              <Text style={styles.burgerTexte}>Menu</Text>
+            </TouchableOpacity>
+          ) : null}
           {messagePaiement ? (
             <View style={styles.successBox}>
               <Text style={styles.successText}>{messagePaiement}</Text>
@@ -2551,15 +2509,31 @@ export default function FlashWFM() {
               <Text style={styles.successText}>{MESSAGE_DEMARRAGE}</Text>
             </View>
           ) : null}
-          {currentStep === 3 || currentStep === 4 ? (
-            <IntegrationsEzPeople
-              skill={skillCourant !== VUE_GLOBALE ? skillCourant : (series[0]?.skill ?? SKILL_DEFAUT)}
-              skills={(series.length ? series : [{ skill: SKILL_DEFAUT }]).map((serie) => serie.skill)}
-              etpRequis={plan && (skillCourant !== VUE_GLOBALE || !multi) ? etpMoyenRequis : null}
-              onSkill={setSkillActif}
-              onInjecter={appliquerCapacite}
-            />
+          {vueApp === 'integrations' ? <IntegrationsEzPeople /> : null}
+          {vueApp === 'abonnement' ? (
+            <View style={styles.panel}>
+              <Text style={styles.panelTitle}>Abonnement</Text>
+              <Text style={styles.lead}>{profile?.plan === 'pro' ? 'Licence Pro active. La résiliation se fait dans le portail client, à la fin de la période mensuelle en cours.' : 'Plan Découverte gratuit. Le plan Pro débloque le multi-files, l’horizon jusqu’à 12 mois et les exports.'}</Text>
+              {profile?.plan === 'pro' ? (
+                <TouchableOpacity style={[styles.generateBtn, paiementEnCours && styles.generateBtnDisabled]} onPress={() => { void gererAbonnement(); }} disabled={paiementEnCours}>
+                  <Text style={styles.generateBtnText}>{paiementEnCours ? 'Connexion au serveur...' : 'Gérer mon abonnement'}</Text>
+                </TouchableOpacity>
+              ) : (
+                <TouchableOpacity style={styles.generateBtn} onPress={() => { void passerAuPro(); }}>
+                  <Text style={styles.generateBtnText}>Passer en Pro ⚡</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           ) : null}
+          {vueApp === 'simulateur' ? (
+          <>
+          <View style={styles.simulateurEntete}>
+            <Text style={styles.panelTitle}>Simulateur WFM</Text>
+            <TouchableOpacity onPress={reinitialiser} accessibilityRole="button">
+              <Text style={styles.resetText}>Réinitialiser</Text>
+            </TouchableOpacity>
+          </View>
+          <Stepper etape={currentStep} etapeMax={etapeMax} peutOuvrir={peutOuvrir} onAller={setCurrentStep} />
 
           {currentStep === 1 ? (
             <View style={styles.card}>
@@ -2602,6 +2576,9 @@ export default function FlashWFM() {
                 <Text style={[styles.panelTitle, styles.panelTitleInline]}>Étape 2 : Planning ETP réels</Text>
                 {proVerrouille ? <Text style={styles.proBadge}>PRO</Text> : null}
               </View>
+              <TouchableOpacity style={[styles.secondaryBtn, importEz && styles.generateBtnDisabled]} onPress={() => { void importerDepuisEzPeople(); }} disabled={importEz}>
+                {importEz ? <ActivityIndicator color="#16273B" /> : <Text style={styles.secondaryBtnText}>Importer depuis E-Z People</Text>}
+              </TouchableOpacity>
               <ZoneImport
                 mode={sourceEtp}
                 onMode={setSourceEtp}
@@ -2975,9 +2952,12 @@ export default function FlashWFM() {
               ) : null}
             </View>
           ) : null}
+          </>
+          ) : null}
         </View>
       </ScrollView>
       <View style={styles.footer}>
+        {vueApp === 'simulateur' ? (
         <View style={styles.footerInner}>
           <TouchableOpacity style={[styles.footerBack, currentStep === 1 && styles.generateBtnDisabled]} onPress={retour} disabled={currentStep === 1}>
             <Text style={styles.footerBackText}>Retour</Text>
@@ -2986,6 +2966,7 @@ export default function FlashWFM() {
             {loading && currentStep === 4 ? <ActivityIndicator color="#F4C430" /> : <Text style={styles.footerNextText}>{currentStep === 4 ? (plan ? 'Recalculer' : 'Générer le plan') : 'Étape suivante'}</Text>}
           </TouchableOpacity>
         </View>
+        ) : null}
         <LienReinitialisation />
         <PiedLegal />
       </View>
@@ -3032,6 +3013,7 @@ export default function FlashWFM() {
         onFermer={() => { if (!envoiRetour) setFeedbackOuvert(false); }}
         onEnvoyer={() => { void envoyerFeedback(); }}
       />
+      </View>
     </SafeAreaView>
   );
 }
@@ -3062,6 +3044,13 @@ function moyenne(valeurs: number[]) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F6F1', fontFamily: 'Inter, system-ui, sans-serif' },
+  cadreApp: { flex: 1, flexDirection: 'row', backgroundColor: '#F7F6F1' },
+  colonne: { flex: 1, minWidth: 0 },
+  contenu: { flex: 1 },
+  voileTiroir: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(22, 39, 59, 0.4)', zIndex: 20 },
+  burger: { alignSelf: 'flex-start', minHeight: 40, paddingHorizontal: 16, borderRadius: 8, borderWidth: 1, borderColor: '#E2E0D8', backgroundColor: '#FFFFFF', justifyContent: 'center', marginBottom: 12 },
+  burgerTexte: { color: '#16273B', fontSize: 14, fontWeight: '700' },
+  simulateurEntete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   headerContainer: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', width: '100%', marginBottom: 20, gap: 12, flexWrap: 'wrap', overflow: 'visible', zIndex: 40 },
   headerBrand: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1, minWidth: 0 },
   headerBrandEtroit: { width: '100%' },

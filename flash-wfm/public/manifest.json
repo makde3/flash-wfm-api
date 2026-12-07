@@ -8,9 +8,15 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#0F2D46",
+  "theme_color": "#16273B",
   "background_color": "#F7F6F1",
   "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",

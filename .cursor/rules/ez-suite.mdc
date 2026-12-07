@@ -1,15 +1,17 @@
 ---
-description: Charte MakConsult et écosystème E-Z Suite pour E-Z Forecast
+description: Charte E-Z Suite, mode clair et barre latérale pour E-Z Forecast
 alwaysApply: true
 ---
 
-# E-Z Suite
+# E-Z Forecast
 
-Le produit visible s'appelle **E-Z Forecast**. Ne pas réintroduire le titre « Flash WFM » dans l'interface, le `<title>`, les exports ou le favicon.
+Patches ciblés uniquement. Zéro nouvelle dépendance. Ne pas modifier les calculs Erlang C, les tables Supabase, le backend Render ni Stripe.
 
-Couleurs : Navy `#0F2D46`, Or `#F4C430`, Orange `#F59E0B`, fond crème `#F7F6F1`, cartes `#FFFFFF`, bordures `#E2E0D8`. Texte `#1E293B`. Rayon 8. Titres en graisse 600 ou 700.
+Mode clair unique : fond `#F7F6F1`, cartes `#FFFFFF`, bordures `#E2E0D8`, Navy `#16273B`, ambre `#F59E0B`.
 
-Logo officiel obligatoire (favicon `public/icon.svg` et en-têtes) :
+Layout : barre latérale gauche fixe de 240px sur desktop, drawer sur mobile. Pas de bandeau supérieur.
+
+Logo officiel exact :
 
 ```svg
 <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -23,8 +25,4 @@ Logo officiel obligatoire (favicon `public/icon.svg` et en-têtes) :
 </svg>
 ```
 
-Switcher **E-Z SUITE** : E-Z People `https://ez-people.vercel.app`, E-Z Perf `https://ez-perf.vercel.app`, E-Z Forecast (application courante).
-
-Skills standards : `SUPPORT_N1` Support N1, `FACTU` Facturation, `ONBOARDING` Onboarding, `CC_BO` Back-Office, `VIP_CARE` Rétention & VIP.
-
-Le connecteur capacitaire lit `GET /api/v1/capacity` sur l'URL E-Z People saisie par l'utilisateur. Ne pas modifier les noms de variables d'environnement, les URLs Render, les tables Supabase ni les produits Stripe.
+Navigation : Simulateur WFM, Intégrations, Abonnement. Le connecteur E-Z People appelle `GET /api/v1/capacity` sur l'URL saisie par l'utilisateur.

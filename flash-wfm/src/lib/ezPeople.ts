@@ -72,6 +72,32 @@ export function periodeSemaine(lundi: Date) {
   return { start: versIso(lundi), end: versIso(ajouterJours(lundi, 4)) };
 }
 
+export const CLE_URL_EZ = 'ez_people_url';
+export const CLE_API_EZ = 'ez_people_key';
+export const CLE_DEBUT_EZ = 'ez_people_start';
+export const CLE_FIN_EZ = 'ez_people_end';
+
+export function lireReglageEzPeople() {
+  const semaine = periodeSemaine(lundiDe(new Date()));
+  if (typeof localStorage === 'undefined') {
+    return { url: URL_EZ_PEOPLE, cle: '', start: semaine.start, end: semaine.end };
+  }
+  return {
+    url: localStorage.getItem(CLE_URL_EZ) || URL_EZ_PEOPLE,
+    cle: localStorage.getItem(CLE_API_EZ) || '',
+    start: localStorage.getItem(CLE_DEBUT_EZ) || semaine.start,
+    end: localStorage.getItem(CLE_FIN_EZ) || semaine.end,
+  };
+}
+
+export function ecrireReglageEzPeople(reglage: { url: string; cle: string; start: string; end: string }) {
+  if (typeof localStorage === 'undefined') return;
+  localStorage.setItem(CLE_URL_EZ, reglage.url.trim());
+  localStorage.setItem(CLE_API_EZ, reglage.cle.trim());
+  localStorage.setItem(CLE_DEBUT_EZ, reglage.start);
+  localStorage.setItem(CLE_FIN_EZ, reglage.end);
+}
+
 export function periodeMois(ancre: Date) {
   const debut = new Date(ancre.getFullYear(), ancre.getMonth(), 1, 12, 0, 0, 0);
   const finMois = new Date(ancre.getFullYear(), ancre.getMonth() + 1, 0, 12, 0, 0, 0);

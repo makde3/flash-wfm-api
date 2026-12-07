@@ -29,7 +29,7 @@
       "startUrl": "/",
       "display": "standalone",
       "orientation": "any",
-      "themeColor": "#0F2D46",
+      "themeColor": "#16273B",
       "backgroundColor": "#F7F6F1",
       "description": "Dimensionnement et plan de production."
     },

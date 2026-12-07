@@ -1,7 +1,7 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import Head from 'expo-router/head';
+import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import '@/global.css';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import AuthGate from '@/components/AuthGate';
@@ -10,9 +10,14 @@ import { AuthProvider } from '@/context/AuthContext';
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={DefaultTheme}>
+      <Head>
+        <title>E-Z Forecast</title>
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <meta name="theme-color" content="#16273B" />
+      </Head>
       <AnimatedSplashOverlay />
       <AuthGate>
         <AuthProvider>
