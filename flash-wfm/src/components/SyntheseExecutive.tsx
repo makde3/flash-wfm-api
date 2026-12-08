@@ -245,7 +245,7 @@ export default function SyntheseExecutive({
     { label: 'DMT', valeur: `${aht || '—'} s` },
     { label: 'SLA / Délai cible', valeur: delai },
     { label: 'Taux d\'occupation', valeur: `${tauxOccupation || '—'} %` },
-    { label: 'Indisponibilité', valeur: `${shrinkage || '—'} %` },
+    { label: 'Indisponibilité', valeur: `${shrinkage?.trim() ? shrinkage : '—'} %` },
     { label: 'Amplitude', valeur: `${heuresOuverture || '—'} h` },
     { label: 'ETP moyen dispo', valeur: etpDispo == null ? '—' : etpTexte(etpDispo) },
   ];

@@ -1,4 +1,4 @@
-import { libelleSkill } from './ezPeople';
+import { libelleSkill, normaliserCleSkill } from './ezPeople';
 import { nombre, normaliserJour, type PlanLigne } from './wizard';
 
 export const SKILL_DEFAUT = 'Général';
@@ -202,11 +202,22 @@ export function libellePerimetre(skill: string) {
   return skill === VUE_GLOBALE ? 'Vue globale (toutes les files)' : libelleSkill(skill);
 }
 
+export function texteRenseigne(valeur: string | undefined | null, defaut: string) {
+  if (typeof valeur !== 'string' || !valeur.trim()) return defaut;
+  return valeur;
+}
+
+export function skillCompatible(historique: string, code: string) {
+  const cle = normaliserCleSkill(historique);
+  if (!cle) return false;
+  return cle === normaliserCleSkill(code) || cle === normaliserCleSkill(libelleSkill(code));
+}
+
 export function heuresTravailleesParDefaut(amplitude: string, shrinkage: string) {
   const heures = parseFloat(amplitude.replace(',', '.'));
   const perte = parseFloat(shrinkage.replace(',', '.'));
   const base = Number.isFinite(heures) && heures > 0 ? heures : 8;
-  const taux = Number.isFinite(perte) ? perte : 25;
+  const taux = Number.isFinite(perte) ? Math.min(100, Math.max(0, perte)) : 25;
   return String(Math.round(base * (1 - taux / 100) * 10) / 10);
 }
 
@@ -215,7 +226,7 @@ export function configSkill(
   socle: { dmt: string; sla: string; delaiCible: string; shrinkage: string; occupation: string; amplitude: string; delaiTraitement: string; backlog: string },
 ): SkillConfig {
   const dmt = dmtHistorique != null ? String(dmtHistorique) : socle.dmt || '360';
-  const shrinkage = socle.shrinkage || '25';
+  const shrinkage = texteRenseigne(socle.shrinkage, '25');
   const amplitude = socle.amplitude || '8';
   return {
     etp: '',

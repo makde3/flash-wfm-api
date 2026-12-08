@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
+import { useAuth } from '../context/AuthContext';
+
 import {
   JOURS_API_MAX,
   URL_EZ_PEOPLE,
@@ -21,6 +23,7 @@ import {
 type ModePeriode = 'semaine' | 'mois' | 'libre';
 
 export default function IntegrationsEzPeople() {
+  const { userId } = useAuth();
   const [url, setUrl] = useState(URL_EZ_PEOPLE);
   const [cle, setCle] = useState('');
   const [mode, setMode] = useState<ModePeriode>('semaine');
@@ -35,16 +38,22 @@ export default function IntegrationsEzPeople() {
   const [lignes, setLignes] = useState<LigneCapacite[]>([]);
 
   useEffect(() => {
-    const reglage = lireReglageEzPeople();
+    if (!userId) return;
+    const reglage = lireReglageEzPeople(userId);
     setUrl(reglage.url);
     setCle(reglage.cle);
-  }, []);
+  }, [userId]);
 
   const semaine = periodeSemaine(lundi);
   const moisCourant = periodeMois(mois);
   const periode = mode === 'semaine' ? semaine : mode === 'mois' ? moisCourant : plage;
 
   const synchroniser = async () => {
+    if (!userId) {
+      setErreur('Connectez-vous pour enregistrer la clé API E-Z People.');
+      setMessage('');
+      return;
+    }
     if (!cle.trim()) {
       setErreur('Indiquez la clé API E-Z People (ezp_live_…).');
       setMessage('');
@@ -59,7 +68,7 @@ export default function IntegrationsEzPeople() {
     setErreur('');
     setMessage('');
     try {
-      ecrireReglageEzPeople({ url, cle, start: periode.start, end: periode.end });
+      ecrireReglageEzPeople(userId, { url, cle, start: periode.start, end: periode.end });
       const reponse = await lireCapacite(url, cle, periode.start, periode.end);
       setLignes(reponse.rows);
       setMessage(reponse.rows.length

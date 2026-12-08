@@ -15,7 +15,7 @@ import { envoyerDemandePro, lienStripePro, urlPaiementPro, annulerPaiementApresC
 import PiedLegal from '../components/PiedLegal';
 import IntegrationsEzPeople from '../components/IntegrationsEzPeople';
 import BarreLaterale, { type VueApp } from '../components/BarreLaterale';
-import { lireCapacite, lireReglageEzPeople, ligneDuSkill, tauxDemarque } from '../lib/ezPeople';
+import { agregerCapacites, libelleSkill, lireCapacite, lireReglageEzPeople, type CapaciteAgregee } from '../lib/ezPeople';
 import { historiqueExemple, lignesModele, lignesModeleEtp, planningEtpExemple } from '../lib/exempleHistorique';
 import { appliquerAjustements, periodesAjustables, saisiePourcentageValide } from '../lib/ajustements';
 import { MOIS_HORIZON, pointsLectureGraphique, presenterPlan, type LignePresentee, type MoisHorizon, type VuePlan } from '../lib/vuePlan';
@@ -32,6 +32,8 @@ import {
   libellePerimetre,
   moyennePonderee,
   payloadSkillConfigs,
+  skillCompatible,
+  texteRenseigne,
   vueDesPlans,
   type SerieSkill,
   type SkillConfig,
@@ -46,7 +48,9 @@ import {
   etpDispoPourPeriode,
   cacheDuProprietaire,
   nombre,
+  nombreOuDefaut,
   parserPlanningEtp,
+  shrinkageBorne,
   planMockJours,
   purgerDonneesTravail,
   type CacheWizard,
@@ -161,17 +165,17 @@ function ciblesDuSkill(
   const secours = {
     dmt: socle.aht || '360',
     sla: socle.sla || '80',
-    shrinkage: socle.shrinkage || '25',
+    shrinkage: texteRenseigne(socle.shrinkage, '25'),
     delaiCible: socle.tempsCible || '20',
     occupation: socle.tauxOccupation || '85',
     amplitude: socle.heuresOuverture || '8',
     delaiTraitement: socle.delaiTraitementHeures || '24',
-    heuresTravaillees: heuresTravailleesParDefaut(socle.heuresOuverture || '8', socle.shrinkage || '25'),
+    heuresTravaillees: heuresTravailleesParDefaut(socle.heuresOuverture || '8', texteRenseigne(socle.shrinkage, '25')),
   };
   const lireConfig = (cible: SkillConfig | undefined) => ({
     dmt: cible?.dmt || secours.dmt,
     sla: cible?.sla || secours.sla,
-    shrinkage: cible?.shrinkage || secours.shrinkage,
+    shrinkage: texteRenseigne(cible?.shrinkage, secours.shrinkage),
     delaiCible: cible?.delaiCible || secours.delaiCible,
     occupation: cible?.occupation || secours.occupation,
     amplitude: cible?.amplitude || secours.amplitude,
@@ -1379,6 +1383,9 @@ export default function FlashWFM() {
   const [vueApp, setVueApp] = useState<VueApp>('simulateur');
   const [tiroir, setTiroir] = useState(false);
   const [importEz, setImportEz] = useState(false);
+  const [capacitesEz, setCapacitesEz] = useState<CapaciteAgregee[]>([]);
+  const [filesOuvertes, setFilesOuvertes] = useState<string[]>([]);
+  const [choixSkillEz, setChoixSkillEz] = useState<Record<string, string>>({});
   const { width: largeurEcran } = useWindowDimensions();
   const etroit = largeurEcran < 760;
   const [messagePaiement, setMessagePaiement] = useState<string | null>(null);
@@ -1569,6 +1576,9 @@ export default function FlashWFM() {
     setUrlEtp('');
     setLienEnCours(null);
     setToast(null);
+    setCapacitesEz([]);
+    setFilesOuvertes([]);
+    setChoixSkillEz({});
   }, []);
 
   const appliquerCache = useCallback((cache: CacheWizard) => {
@@ -1807,7 +1817,7 @@ export default function FlashWFM() {
           dmt: aht || '360',
           sla: sla || '80',
           delaiCible: tempsCible || '20',
-          shrinkage: shrinkage || '25',
+          shrinkage: texteRenseigne(shrinkage, '25'),
           occupation: tauxOccupation || '85',
           amplitude: heuresOuverture || '8',
           delaiTraitement: delaiTraitementHeures || '24',
@@ -2089,7 +2099,7 @@ export default function FlashWFM() {
     dmt: aht || '360',
     sla: sla || '80',
     delaiCible: tempsCible || '20',
-    shrinkage: shrinkage || '25',
+    shrinkage: texteRenseigne(shrinkage, '25'),
     occupation: tauxOccupation || '85',
     amplitude: heuresOuverture || '8',
     delaiTraitement: delaiTraitementHeures || '24',
@@ -2105,8 +2115,39 @@ export default function FlashWFM() {
     if (champ !== 'etp') oublierPlans();
   };
 
+  const appliquerCapacitesEz = (maj: { skill: string; shrinkage: string; net: string }[]) => {
+    if (!maj.length) return;
+    const cibles = series.length ? series : [{ skill: SKILL_DEFAUT, dmtMoyen: null as number | null }];
+    setCiblesSkills((actuel) => {
+      const suivant = { ...actuel };
+      for (const entree of maj) {
+        const serie = cibles.find((item) => item.skill === entree.skill);
+        const cfg = suivant[entree.skill] ?? configSkill(serie?.dmtMoyen ?? null, { ...socleConfig(), shrinkage: entree.shrinkage });
+        suivant[entree.skill] = {
+          ...cfg,
+          shrinkage: entree.shrinkage,
+          etp: entree.net,
+          heuresTravaillees: heuresTravailleesParDefaut(cfg.amplitude || heuresOuverture, entree.shrinkage),
+        };
+      }
+      return suivant;
+    });
+    const premiere = maj[0];
+    if (premiere) setShrinkage(premiere.shrinkage);
+    if (!multi && premiere) {
+      setEtpMoyens(premiere.net);
+      const lu = nombre(premiere.net);
+      setEtpMoyensAppliques(lu != null && lu >= 0 ? lu : null);
+    }
+    oublierPlans();
+  };
+
   const importerDepuisEzPeople = async () => {
-    const reglage = lireReglageEzPeople();
+    if (!userId) {
+      setToast('Connectez-vous pour importer depuis E-Z People.');
+      return;
+    }
+    const reglage = lireReglageEzPeople(userId);
     if (!reglage.cle.trim()) {
       setVueApp('integrations');
       setToast('Renseignez la clé API E-Z People dans Intégrations, puis réessayez.');
@@ -2115,44 +2156,62 @@ export default function FlashWFM() {
     setImportEz(true);
     try {
       const reponse = await lireCapacite(reglage.url, reglage.cle, reglage.start, reglage.end);
+      const capacites = agregerCapacites(reponse.rows);
+      setCapacitesEz(capacites);
       const cibles = series.length ? series : [{ skill: SKILL_DEFAUT, dmtMoyen: null as number | null }];
       const maj: { skill: string; shrinkage: string; net: string }[] = [];
+      const inconnues: string[] = [];
       for (const serie of cibles) {
-        const ligne = ligneDuSkill(reponse.rows, serie.skill);
-        const demarque = ligne ? tauxDemarque(ligne.shrinkage_rate) : null;
-        if (!ligne || demarque == null) continue;
-        maj.push({ skill: serie.skill, shrinkage: String(demarque), net: String(Math.round(ligne.net_fte * 10) / 10) });
+        const ligne = capacites.find((item) => skillCompatible(serie.skill, item.skill_code));
+        if (!ligne) {
+          inconnues.push(serie.skill);
+          continue;
+        }
+        maj.push({ skill: serie.skill, shrinkage: String(ligne.demarque), net: String(ligne.net_fte) });
       }
-      if (!maj.length) {
-        setToast('Aucune file ne correspond aux skills renvoyés par E-Z People.');
+      appliquerCapacitesEz(maj);
+      setFilesOuvertes(inconnues);
+      setChoixSkillEz({});
+      if (!capacites.length) {
+        setToast('E-Z People n’a renvoyé aucune capacité sur cette période.');
         return;
       }
-      setCiblesSkills((actuel) => {
-        const suivant = { ...actuel };
-        for (const entree of maj) {
-          const serie = cibles.find((item) => item.skill === entree.skill);
-          const cfg = suivant[entree.skill] ?? configSkill(serie?.dmtMoyen ?? null, { ...socleConfig(), shrinkage: entree.shrinkage });
-          suivant[entree.skill] = {
-            ...cfg,
-            shrinkage: entree.shrinkage,
-            etp: entree.net,
-            heuresTravaillees: heuresTravailleesParDefaut(cfg.amplitude || heuresOuverture, entree.shrinkage),
-          };
-        }
-        return suivant;
-      });
-      const premiere = maj[0];
-      if (premiere) setShrinkage(premiere.shrinkage);
-      if (!multi && premiere) {
-        setEtpMoyens(premiere.net);
-        const lu = nombre(premiere.net);
-        setEtpMoyensAppliques(lu != null && lu >= 0 ? lu : null);
+      const suffixe = fichierEtpCharge ? ' Retirez le fichier ETP pour utiliser ces ETP nets.' : '';
+      if (inconnues.length) {
+        setToast(maj.length
+          ? `${maj.length.toLocaleString('fr-FR')} file(s) importée(s). Associez les files restantes.${suffixe}`
+          : `Aucune file ne correspond automatiquement. Associez-les ci-dessous.${suffixe}`);
+        return;
       }
-      setToast(`${maj.length.toLocaleString('fr-FR')} file(s) préremplie(s) : ETP net et taux de démarque.${fichierEtpCharge ? ' Retirez le fichier ETP pour utiliser ces ETP nets.' : ''}`);
+      setToast(`${maj.length.toLocaleString('fr-FR')} file(s) préremplie(s) : ETP net et taux de démarque.${suffixe}`);
     } catch (error) {
       setToast(error instanceof Error ? error.message : 'Import E-Z People impossible.');
     } finally {
       setImportEz(false);
+    }
+  };
+
+  const appliquerCorrespondancesEz = () => {
+    const maj: { skill: string; shrinkage: string; net: string }[] = [];
+    const restantes: string[] = [];
+    for (const skill of filesOuvertes) {
+      const choix = choixSkillEz[skill] ?? '';
+      if (!choix) {
+        restantes.push(skill);
+        continue;
+      }
+      if (choix === 'ignorer') continue;
+      const ligne = capacitesEz.find((item) => item.skill_code === choix);
+      if (!ligne) {
+        restantes.push(skill);
+        continue;
+      }
+      maj.push({ skill, shrinkage: String(ligne.demarque), net: String(ligne.net_fte) });
+    }
+    appliquerCapacitesEz(maj);
+    setFilesOuvertes(restantes);
+    if (maj.length) {
+      setToast(`${maj.length.toLocaleString('fr-FR')} correspondance(s) appliquée(s).${fichierEtpCharge ? ' Retirez le fichier ETP pour utiliser ces ETP nets.' : ''}`);
     }
   };
 
@@ -2231,15 +2290,15 @@ export default function FlashWFM() {
     const cfg = ciblesSkills[serie.skill] ?? configSkill(serie.dmtMoyen, socleConfig());
     return {
       volume_horaire: 0,
-      aht: parseInt(cfg.dmt, 10) || 360,
-      sla_cible: parseInt(cfg.sla, 10) || 80,
-      temps_cible: parseInt(cfg.delaiCible, 10) || 20,
-      shrinkage: parseInt(cfg.shrinkage, 10) || 25,
-      heures_ouverture: parseFloat(cfg.amplitude) || 8,
+      aht: nombreOuDefaut(cfg.dmt, 360),
+      sla_cible: nombreOuDefaut(cfg.sla, 80),
+      temps_cible: nombreOuDefaut(cfg.delaiCible, 20),
+      shrinkage: shrinkageBorne(cfg.shrinkage),
+      heures_ouverture: nombreOuDefaut(cfg.amplitude, 8),
       type_flux: typeFlux,
       backlog: parseInt(cfg.backlog, 10) || 0,
       delai_sla_jours: delaiJoursDepuisHeures(cfg.delaiTraitement),
-      taux_occupation: parseInt(cfg.occupation, 10) || 85,
+      taux_occupation: nombreOuDefaut(cfg.occupation, 85),
       heures_travaillees: nombre(cfg.heuresTravaillees),
     };
   };
@@ -2582,6 +2641,24 @@ export default function FlashWFM() {
               <TouchableOpacity style={[styles.secondaryBtn, importEz && styles.generateBtnDisabled]} onPress={() => { void importerDepuisEzPeople(); }} disabled={importEz}>
                 {importEz ? <ActivityIndicator color="#16273B" /> : <Text style={styles.secondaryBtnText}>Importer depuis E-Z People</Text>}
               </TouchableOpacity>
+              {filesOuvertes.length ? (
+                <View style={styles.correspondance}>
+                  <Text style={styles.encartInfoTexte}>Certaines files de l’historique ne correspondent à aucun skill E-Z People. Associez chaque file à un skill, ou choisissez Ignorer.</Text>
+                  {filesOuvertes.map((skill) => (
+                    <View key={skill} style={styles.correspondanceLigne}>
+                      <Text style={styles.correspondanceNom} numberOfLines={1}>{libellePerimetre(skill)}</Text>
+                      <ListeSkillEz
+                        valeur={choixSkillEz[skill] ?? ''}
+                        options={capacitesEz.map((ligne) => ({ code: ligne.skill_code, libelle: `${libelleSkill(ligne.skill_code)} · ${ligne.net_fte.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} ETP` }))}
+                        onChoisir={(valeur) => setChoixSkillEz((actuel) => ({ ...actuel, [skill]: valeur }))}
+                      />
+                    </View>
+                  ))}
+                  <TouchableOpacity style={styles.secondaryBtn} onPress={appliquerCorrespondancesEz}>
+                    <Text style={styles.secondaryBtnText}>Appliquer les correspondances</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : null}
               <ZoneImport
                 mode={sourceEtp}
                 onMode={setSourceEtp}
@@ -3040,6 +3117,31 @@ function delaiJoursDepuisHeures(heures: string) {
   return Math.max(1, Math.round(valeur / 24));
 }
 
+function ListeSkillEz({ valeur, options, onChoisir }: { valeur: string; options: { code: string; libelle: string }[]; onChoisir: (valeur: string) => void }) {
+  if (Platform.OS === 'web') {
+    return React.createElement(
+      'select',
+      {
+        value: valeur,
+        onChange: (event: { target: { value: string } }) => onChoisir(event.target.value),
+        style: { minHeight: 40, flex: 1, borderRadius: 8, border: '1px solid #E2E0D8', padding: '0 12px', color: '#1E293B', background: '#FFFFFF', fontSize: 14 },
+      },
+      React.createElement('option', { key: 'vide', value: '' }, 'Choisir un skill'),
+      React.createElement('option', { key: 'ignorer', value: 'ignorer' }, 'Ignorer'),
+      ...options.map((option) => React.createElement('option', { key: option.code, value: option.code }, option.libelle)),
+    );
+  }
+  return (
+    <View style={styles.correspondanceChoix}>
+      {[{ code: 'ignorer', libelle: 'Ignorer' }, ...options].map((option) => (
+        <TouchableOpacity key={option.code} style={[styles.filtrePuce, valeur === option.code && styles.filtrePuceOn]} onPress={() => onChoisir(option.code)}>
+          <Text style={[styles.secondaryBtnText, valeur === option.code && styles.correspondanceTexteOn]}>{option.libelle}</Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
 function moyenne(valeurs: number[]) {
   if (!valeurs.length) return null;
   return valeurs.reduce((somme, valeur) => somme + valeur, 0) / valeurs.length;
@@ -3240,6 +3342,12 @@ const styles = StyleSheet.create({
   tourSuivant: { backgroundColor: '#F4C430', borderRadius: 8, paddingVertical: 8, paddingHorizontal: 14 },
   tourSuivantTexte: { color: '#0F2D46', fontSize: 14, fontWeight: '600' },
   encartInfo: { marginTop: 12, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 8, padding: 14, gap: 12 },
+  correspondance: { marginTop: 12, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E2E0D8', borderRadius: 8, padding: 14, gap: 10 },
+  correspondanceLigne: { flexDirection: 'row', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
+  correspondanceNom: { width: 180, color: '#16273B', fontSize: 14, fontWeight: '600' },
+  correspondanceChoix: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filtrePuceOn: { backgroundColor: '#16273B', borderColor: '#16273B' },
+  correspondanceTexteOn: { color: '#FFFFFF' },
   encartInfoTexte: { color: '#1E293B', fontSize: 14, lineHeight: 21, flex: 1 },
   fluxMessageLigne: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4, marginBottom: 4 },
   fluxMessage: { color: '#1E293B', fontSize: 14, lineHeight: 20, flex: 1 },

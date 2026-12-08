@@ -61,7 +61,7 @@ const TEST_DATE = /date|jour/i;
 const TEST_ETP = /etp|effectif|pr[ée]sent|dispo|planning/i;
 
 function estCleTravail(cle: string) {
-  return cle === CLE_WIZARD || cle === CLE_ANCIENNE || cle.startsWith('flash_wfm') || cle.startsWith('flash-wfm');
+  return cle === CLE_WIZARD || cle === CLE_ANCIENNE || cle.startsWith('flash_wfm') || cle.startsWith('flash-wfm') || cle.startsWith('ez_people_');
 }
 
 async function lireBrut(): Promise<string | null> {
@@ -124,6 +124,15 @@ export async function purgerDonneesTravail() {
 
 export function effacerCache() {
   void purgerDonneesTravail();
+}
+
+export function nombreOuDefaut(valeur: unknown, defaut: number) {
+  const lu = nombre(valeur);
+  return lu != null && Number.isFinite(lu) ? lu : defaut;
+}
+
+export function shrinkageBorne(valeur: unknown, defaut = 25) {
+  return Math.min(100, Math.max(0, nombreOuDefaut(valeur, defaut)));
 }
 
 export function nombre(valeur: unknown): number | null {
@@ -371,7 +380,7 @@ function lireCibles(valeur: unknown): Record<string, CibleSkill> {
       amplitude,
       delaiTraitement: lire('delaiTraitement', '24'),
       backlog: lire('backlog', '0'),
-      heuresTravaillees: lire('heuresTravaillees', String(Math.round((parseFloat(amplitude) || 8) * (1 - (parseFloat(shrinkage) || 0) / 100) * 10) / 10)),
+      heuresTravaillees: lire('heuresTravaillees', String(Math.round((Number.isFinite(parseFloat(amplitude)) ? parseFloat(amplitude) : 8) * (1 - shrinkageBorne(shrinkage, 0) / 100) * 10) / 10)),
     };
   }
   return sortie;
