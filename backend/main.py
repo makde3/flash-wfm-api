@@ -2,6 +2,7 @@ import io
 import math
 import os
 import re
+import secrets
 import sys
 import threading
 import uuid
@@ -38,6 +39,8 @@ def charger_env_local() -> None:
                 os.environ[cle] = valeur
 
 charger_env_local()
+
+EZ_SUITE_API_KEY = (os.getenv("EZ_SUITE_API_KEY") or "").strip()
 
 MAX_CORPS_OCTETS = 5 * 1024 * 1024
 MAX_LIGNES_HISTORIQUE = 5000
@@ -97,7 +100,7 @@ app.add_middleware(
     allow_origins=["https://flash-wfm.vercel.app", "http://localhost:5173", "http://localhost:3000", "http://localhost:8081", "http://127.0.0.1:8081"],
     allow_credentials=True,
     allow_methods=["*"],
-    allow_headers=["*"],
+    allow_headers=["*", "X-Internal-Service-Key"],
 )
 
 _clients_jwks: Dict[str, jwt.PyJWKClient] = {}
@@ -435,7 +438,17 @@ def _raison_echec_jwt(exc: BaseException) -> str:
         return "signature invalide"
     return exc.__class__.__name__
 
-def identite_depuis_authorization(authorization: str | None) -> str:
+def appel_interne_ez_suite(cle: str | None) -> bool:
+    if not EZ_SUITE_API_KEY or not cle:
+        return False
+    try:
+        return secrets.compare_digest(cle, EZ_SUITE_API_KEY)
+    except (TypeError, ValueError):
+        return False
+
+def identite_depuis_authorization(authorization: str | None, cle_interne: str | None = None) -> str | None:
+    if appel_interne_ez_suite(cle_interne):
+        return None
     if not authorization or not authorization.lower().startswith("bearer "):
         print("-> JWT refuse : token manquant", flush=True)
         raise HTTPException(status_code=401, detail="Token absent ou invalide.")
@@ -1069,8 +1082,12 @@ def lignes_depuis_octets(contenu: bytes, nom: str, type_contenu: str) -> list[di
     return lignes
 
 @app.post("/import")
-async def importer_source(request: Request, authorization: str | None = Header(default=None)):
-    identite_depuis_authorization(authorization)
+async def importer_source(
+    request: Request,
+    authorization: str | None = Header(default=None),
+    x_internal_service_key: str | None = Header(default=None),
+):
+    identite_depuis_authorization(authorization, x_internal_service_key)
     type_requete = request.headers.get("content-type", "")
     url = ""
     contenu = b""
@@ -1160,16 +1177,23 @@ def premiere_file(donnees: list) -> list:
     return [ligne for ligne in donnees if isinstance(ligne, dict) and nom_file(ligne) == garde]
 
 @app.post("/prevision_plan")
-def generer_plan_production(requete: PrevisionRequest, authorization: str | None = Header(default=None)):
+def generer_plan_production(
+    requete: PrevisionRequest,
+    authorization: str | None = Header(default=None),
+    x_internal_service_key: str | None = Header(default=None),
+):
     requete = requete.model_copy(update={"parametres_erlang": erlang_depuis_config(requete)})
     if len(requete.donnees) > MAX_LIGNES_HISTORIQUE:
         raise HTTPException(status_code=400, detail="Fichier trop volumineux (5 000 lignes max)")
-    user_id = identite_depuis_authorization(authorization)
-    profil = lire_profil(user_id)
-    profil["created_at"] = date_creation_compte(user_id, profil)
-    pro_actif = abonnement_pro_actif(user_id)
-    verifier_droit_modele(requete.modele, profil, pro_actif)
-    decouverte = not (pro_actif or profil.get("plan") == "pro" or profil.get("role") == "admin")
+    user_id = identite_depuis_authorization(authorization, x_internal_service_key)
+    if user_id is None:
+        decouverte = False
+    else:
+        profil = lire_profil(user_id)
+        profil["created_at"] = date_creation_compte(user_id, profil)
+        pro_actif = abonnement_pro_actif(user_id)
+        verifier_droit_modele(requete.modele, profil, pro_actif)
+        decouverte = not (pro_actif or profil.get("plan") == "pro" or profil.get("role") == "admin")
     if decouverte:
         requete = requete.model_copy(update={"donnees": premiere_file(list(requete.donnees))})
 
