@@ -7,6 +7,7 @@ import SuiteSwitcher from './SuiteSwitcher';
 import PiedLegal from './PiedLegal';
 import type { IdDocumentLegal } from '../constants/legal';
 import { LienReinitialisation } from '../lib/session';
+import { URLS_SUITE } from '../lib/suite';
 import { supabase } from '../lib/supabase';
 
 type AuthScreenProps = {
@@ -29,7 +30,7 @@ const REGLES = [
 ] as const;
 
 function redirectionConfirmation() {
-  return typeof window !== 'undefined' ? window.location.origin : 'https://flash-wfm.vercel.app';
+  return typeof window !== 'undefined' ? window.location.origin : URLS_SUITE.forecast;
 }
 
 function ChampMotDePasse({
@@ -302,7 +303,7 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#FFFFFF', width: '100%', maxWidth: 420, borderRadius: 8, padding: 24, borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#0F172A', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1 },
   title: { fontSize: 28, fontWeight: '700', color: '#0F2D46', letterSpacing: 0, textAlign: 'center' },
   titleAccent: { color: '#F59E0B', fontWeight: '600' },
-  marque: { alignItems: 'center', gap: 8, marginBottom: 4 },
+  marque: { alignItems: 'center', gap: 8, marginBottom: 4, zIndex: 1000 },
   byline: { textAlign: 'center', color: '#687581', fontSize: 12, marginBottom: 18 },
   banner: {
     backgroundColor: '#E7F6F4',

@@ -1340,7 +1340,7 @@ function ZoneImport({
   );
 }
 
-export default function FlashWFM() {
+export default function EcranForecast() {
   const [currentStep, setCurrentStep] = useState<Etape>(1);
   const [etapeMax, setEtapeMax] = useState<Etape>(1);
   const [fileName, setFileName] = useState<string | null>(null);

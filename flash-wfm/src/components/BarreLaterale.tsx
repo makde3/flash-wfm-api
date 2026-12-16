@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   tiroir: { position: 'absolute', top: 0, bottom: 0, left: 0, zIndex: 30 },
-  haut: { gap: 16 },
+  haut: { gap: 16, zIndex: 1000 },
   marque: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   titre: { color: '#16273B', fontSize: 16, fontWeight: '700', flexShrink: 1 },
   titreAccent: { color: '#F59E0B', fontWeight: '600' },

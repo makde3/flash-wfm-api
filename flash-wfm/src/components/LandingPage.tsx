@@ -178,6 +178,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 16,
     paddingBottom: 16,
+    zIndex: 1000,
   },
   headerEtroit: { alignItems: 'flex-start' },
   marque: { flexDirection: 'row', alignItems: 'center', gap: 12, flexShrink: 1 },

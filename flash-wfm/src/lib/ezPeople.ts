@@ -1,4 +1,6 @@
-export const URL_EZ_PEOPLE = 'https://ez-people.vercel.app';
+import { URLS_SUITE } from './suite';
+
+export const URL_EZ_PEOPLE = URLS_SUITE.people;
 export const JOURS_API_MAX = 35;
 
 export const SKILLS_EZ = [
